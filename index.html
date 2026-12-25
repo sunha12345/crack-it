@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJECT: SOURCE CODE // 웹 소스 해독 게임</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 터미널 감성을 위한 폰트 로드 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =====================================================================
+           [SECURITY VAULT - LEVEL 5 CLUE]
+           개발자 메모: 스타일시트 변수와 가상 요소에 5단계 보안 키를 백업해 두었습니다.
+           ===================================================================== */
+        :root {
+            --bg-dark: #090d16;
+            --panel-bg: #111827;
+            --accent-green: #10b981;
+            --accent-cyan: #06b6d4;
+            --secret-vault-code: "PHANTOM_CIPHER_404";
+        }
+
+        /* 5단계 비밀 키가 숨겨진 가상 요소 */
+        .level5-secret-vault::after {
+            content: "PHANTOM_CIPHER_404";
+            display: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            font-family: 'Noto Sans KR', sans-serif;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(16, 185, 129, 0.06), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.06), transparent 25%),
+                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* 미세한 CRT 스캔라인 효과 */
+        .scanlines::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.18) 50%);
+            z-index: 40;
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        /* 글로우 효과 */
+        .terminal-glow {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.12), inset 0 0 1px rgba(16, 185, 129, 0.4);
+        }
+
+        /* 오답 시 흔들림 애니메이션 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="scanlines flex flex-col items-center justify-between p-4 sm:p-6 md:p-8">
+
+    <!-- =========================================================================
+         [SYSTEM LOG - LEVEL 1 CLUE]
+         환영합니다, 요원님! 소스 코드를 제대로 확인하셨군요.
+         1단계 시스템 접근 암호는 다음과 같습니다: GHOST_PROTOCOL_01
+         ========================================================================= -->
+
+    <!-- [SYSTEM LOG - LEVEL 3 ENCRYPTED DATA]
+         3단계 암호는 Base64 방식으로 인코딩되어 있습니다.
+         ENCRYPTED_KEY_L3 = "Q1lCRVJfS05JR0hUXzIwMjY="
+         (힌트: 개발자 도구 콘솔에서 atob("Q1lCRVJfS05JR0hUXzIwMjY=") 를 실행해 보세요!)
+         ========================================================================= -->
+
+    <!-- 상단 헤더 바 -->
+    <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_#34d399]"></div>
+            <h1 class="font-mono-code text-lg sm:text-xl font-bold tracking-wider text-emerald-400">
+                PROJECT://SOURCE_BREACH
+            </h1>
+            <span class="hidden sm:inline-block text-xs font-mono-code px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">
+                v2.6.0-CTF
+            </span>
+        </div>
+
+        <div class="flex items-center gap-3 sm:gap-5 text-sm font-mono-code">
+            <!-- 타이머 -->
+            <div class="flex items-center gap-1.5 text-slate-400 bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800">
+                <span>⏱</span>
+                <span id="timer-display" class="text-slate-200 font-semibold">00:00</span>
+            </div>
+            <!-- 사운드 토글 -->
+            <button id="sound-toggle" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-300 hover:text-emerald-400 hover:border-emerald-700 transition cursor-pointer" title="효과음 켜기/끄기">
+                🔊 SFX ON
+            </button>
+            <!-- 내장 소스 뷰어 버튼 (모바일/아이프레임 편의 기능) -->
+            <button id="open-source-btn" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-950/70 border border-cyan-700/70 text-cyan-300 hover:bg-cyan-900/80 hover:text-white transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                <span>&lt;/&gt;</span>
+                <span>소스 보기</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 게임 컨테이너 -->
+    <main class="w-full max-w-3xl my-auto py-6">
+        
+        <!-- 단계 진행도 표시기 -->
+        <div class="mb-6">
+            <div class="flex justify-between items-center text-xs font-mono-code text-slate-400 mb-2">
+                <span id="stage-indicator">SECURITY LAYER 01 / 06</span>
+                <span id="progress-percent">0% BREACHED</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full transition-all duration-500" style="width: 16.66%;"></div>
+            </div>
+        </div>
+
+        <!-- 터미널 카드 영역 -->
+        <section id="terminal-card" class="bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-2xl p-6 sm:p-8 terminal-glow relative overflow-hidden">
+            
+            <!-- 터미널 상단 윈도우 버튼 장식 -->
+            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-800/80">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+                    <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+                    <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+                    <span class="ml-2 text-xs font-mono-code text-slate-500">root@aegis-firewall:~# inspect_target</span>
+                </div>
+                <span id="difficulty-badge" class="text-xs font-mono-code px-2.5 py-1 rounded-md bg-slate-800 text-emerald-400 border border-slate-700">
+                    CLEARANCE: LV.1
+                </span>
+            </div>
+
+            <!-- 게임 플레이 화면 -->
+            <div id="game-view">
+                <div class="mb-2">
+                    <span id="level-tag" class="font-mono-code text-xs uppercase tracking-widest text-cyan-400 font-semibold">
+                        STAGE 01 // HTML COMMENTS
+                    </span>
+                </div>
+                <h2 id="level-title" class="text-2xl sm:text-3xl font-bold text-white mb-4">
+                    보이지 않는 메모
+                </h2>
+                
+                <div id="level-description" class="text-slate-300 leading-relaxed space-y-3 mb-6 text-sm sm:text-base bg-slate-950/60 p-4 sm:p-5 rounded-xl border border-slate-800/90">
+                    <!-- 자바스크립트로 단계별 미션 설명이 렌더링됩니다 -->
+                </div>
+
+                <!-- 2단계 숨겨진 DOM 단서 (화면에는 렌더링되지 않지만 DOM 검사 시 노출됨) -->
+                <div id="hidden-vault-level2" style="display: none;" data-info="2단계 보안 키가 여기에 숨겨져 있습니다" data-secret-key="SHADOW_WALKER_99">
+                    [LEVEL 2 ACCESS CODE]: SHADOW_WALKER_99
+                </div>
+
+                <!-- 5단계 CSS 가상 요소 연결용 더미 태그 -->
+                <div class="level5-secret-vault hidden" aria-hidden="true"></div>
+
+                <!-- 암호 입력 폼 -->
+                <form id="passcode-form" class="space-y-4">
+                    <div>
+                        <label for="passcode-input" class="block text-xs font-mono-code text-slate-400 mb-2 uppercase tracking-wider">
+                            ENTER ACCESS PASSCODE (대소문자 구분)
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input 
+                                type="text" 
+                                id="passcode-input" 
+                                autocomplete="off"
+                                spellcheck="false"
+                                placeholder="암호를 입력하세요..." 
+                                class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-4 py-3.5 font-mono-code text-emerald-300 placeholder-slate-600 outline-none transition text-base"
+                            >
+                            <button 
+                                type="submit" 
+                                class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold tracking-wide transition shadow-lg shadow-emerald-950/50 cursor-pointer flex items-center justify-center gap-2 shrink-0"
+                            >
+                                <span>인증 실행</span>
+                                <span class="font-mono-code">↵</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- 시스템 피드백 메시지 박스 (alert 대신 사용) -->
+                <div id="feedback-box" class="hidden mt-4 p-3.5 rounded-xl font-mono-code text-sm border transition-all"></div>
+
+                <!-- 힌트 & 도구 영역 -->
+                <div class="mt-6 pt-5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+                    <button id="hint-btn" type="button" class="text-xs sm:text-sm font-mono-code text-amber-400 hover:text-amber-300 bg-amber-950/40 hover:bg-amber-950/70 border border-amber-800/50 px-3.5 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+                        <span>💡</span>
+                        <span id="hint-btn-text">단서 힌트 보기 (1/2)</span>
+                    </button>
+
+                    <div class="text-xs text-slate-500 font-mono-code">
+                        단축키: <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300">F12</kbd> 또는 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300">Ctrl+U</kbd>
+                    </div>
+                </div>
+
+                <!-- 펼쳐지는 힌트 박스 -->
+                <div id="hint-display" class="hidden mt-3 p-4 rounded-xl bg-amber-950/25 border border-amber-800/40 text-amber-200/90 text-sm leading-relaxed">
+                </div>
+            </div>
+
+            <!-- 최종 클리어 화면 (초기에는 숨김) -->
+            <div id="victory-view" class="hidden text-center py-6 space-y-6">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-emerald-500/10 border-2 border-emerald-400 text-4xl mb-2 shadow-[0_0_30px_rgba(16,185,129,0.3)]">
+                    🏆
+                </div>
+                <div>
+                    <span class="font-mono-code text-xs text-emerald-400 tracking-widest uppercase">ALL SECURITY LAYERS BYPASSED</span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">시스템 해독 완료!</h2>
+                    <p class="text-slate-400 mt-2 max-w-md mx-auto text-sm sm:text-base">
+                        축하합니다! HTML 주석부터 CSS 변수, 자바스크립트 역공학까지 모든 방화벽을 성공적으로 분석해 냈습니다.
+                    </p>
+                </div>
+
+                <!-- 결과 통계 카드 -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-lg mx-auto text-left font-mono-code">
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-500">소요 시간</div>
+                        <div id="final-time" class="text-lg sm:text-xl font-bold text-emerald-400 mt-1">00:00</div>
+                    </div>
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-500">사용한 힌트</div>
+                        <div id="final-hints" class="text-lg sm:text-xl font-bold text-amber-400 mt-1">0회</div>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-500">요원 등급</div>
+                        <div id="final-rank" class="text-lg sm:text-xl font-bold text-cyan-400 mt-1">S-CLASS</div>
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button id="restart-btn" type="button" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold border border-slate-600 transition cursor-pointer">
+                        처음부터 다시 도전하기
+                    </button>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 하단 푸터 -->
+    <footer class="w-full max-w-4xl text-center text-xs text-slate-500 font-mono-code pt-4 border-t border-slate-800/60">
+        교육 및 퍼즐 목적의 웹 보안 체험 시뮬레이션입니다. 실제 시스템의 소스를 분석하는 재미를 느껴보세요!
+    </footer>
+
+    <!-- 내장 실시간 소스 코드 뷰어 모달 (모바일/아이프레임에서도 소스 보기를 즐길 수 있도록 지원) -->
+    <div id="source-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-slate-950 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800">
+                <div class="flex items-center gap-2 font-mono-code text-xs sm:text-sm text-cyan-400">
+                    <span>📄</span>
+                    <span>view-source:PROJECT_SOURCE_BREACH.html</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="source-search" placeholder="소스 내 검색 (예: LEVEL)" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono-code text-slate-200 focus:border-cyan-500 outline-none w-36 sm:w-52">
+                    <button id="close-source-btn" type="button" class="px-3 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-xs font-mono-code border border-rose-800/60 cursor-pointer">
+                        닫기 [ESC]
+                    </button>
+                </div>
+            </div>
+            <div class="p-4 overflow-auto flex-1 font-mono-code text-xs sm:text-sm leading-relaxed text-slate-300 select-all">
+                <pre id="source-code-content" class="whitespace-pre-wrap break-words"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================================
+         * PROJECT: SOURCE BREACH - 게임 엔진 및 스테이지 데이터
+         * =========================================================================
+         */
+
+        // [LEVEL 4 CLUE] 전역 디버그 변수 및 콘솔 출력용 키
+        window.__SYSTEM_OVERRIDE_L4__ = "NEON_MATRIX_777";
+
+        // [LEVEL 6 CLUE] 최종 스테이지 역공학 검증 함수
+        // 플레이어가 이 함수의 로직을 읽고 올바른 입력값을 유추해야 합니다.
+        function verifyFinalStageLock(userInput) {
+            if (typeof userInput !== 'string') return false;
+            // 입력된 문자열을 한 글자씩 쪼개어 뒤집은 뒤 다시 합칩니다.
+            const reversedString = userInput.trim().split('').reverse().join('');
+            // 뒤집힌 결과가 아래 문자열과 일치하면 통과!
+            return reversedString === "999_RETSAM_ECRUOS";
+        }
+
+        // 6단계 퍼즐 데이터 정의
+        const STAGES = [
+            {
+                id: 1,
+                tag: "STAGE 01 // HTML COMMENTS",
+                clearance: "CLEARANCE: LV.1",
+                title: "보이지 않는 메모",
+                description: `
+                    <p>보안 시스템의 첫 번째 관문에 오신 것을 환영합니다.</p>
+                    <p>웹 개발자들은 종종 작업 편의를 위해 <strong>HTML 주석(<code class="text-emerald-400">&lt;!-- ... --&gt;</code>)</strong>에 중요한 메모를 남기고 지우는 것을 깜빡하곤 합니다.</p>
+                    <p class="text-cyan-300/90 text-sm">👉 브라우저에서 <strong>페이지 소스 보기(Ctrl+U / F12)</strong>를 열거나 우측 상단의 <strong>[&lt;/&gt; 소스 보기]</strong> 버튼을 눌러 1단계 암호를 찾아보세요.</p>
+                `,
+                hints: [
+                    "힌트 1: 소스 코드의 가장 위쪽(<head> 태그 바로 아래)을 유심히 살펴보세요.",
+                    "힌트 2: 소스 코드에서 'LEVEL 1' 또는 'GHOST'라는 단어를 검색해 보세요."
+                ],
+                validate: (input) => input.trim() === "GHOST_PROTOCOL_01"
+            },
+            {
+                id: 2,
+                tag: "STAGE 02 // HIDDEN DOM ELEMENTS",
+                clearance: "CLEARANCE: LV.2",
+                title: "투명 망토를 입은 데이터",
+                description: `
+                    <p>첫 번째 방화벽을 뚫으셨군요! 이번엔 조금 더 교묘하게 숨겨져 있습니다.</p>
+                    <p>웹 페이지 화면에는 전혀 보이지 않지만, HTML 문서 구조(DOM) 내부에는 <code class="text-emerald-400">display: none</code> 스타일로 숨겨진 비밀 요소가 존재합니다.</p>
+                    <p class="text-cyan-300/90 text-sm">👉 개발자 도구의 <strong>Elements(요소) 탭</strong>이나 소스 코드에서 숨겨진 <code class="text-amber-300">&lt;div&gt;</code> 태그의 속성값을 찾아내세요.</p>
+                `,
+                hints: [
+                    "힌트 1: 현재 미션 설명 박스 바로 아래쪽에 숨겨진 태그가 배치되어 있습니다.",
+                    "힌트 2: 소스 코드에서 'hidden-vault-level2' 또는 'data-secret-key' 속성을 확인하세요."
+                ],
+                validate: (input) => input.trim() === "SHADOW_WALKER_99"
+            },
+            {
+                id: 3,
+                tag: "STAGE 03 // BASE64 DECODING",
+                clearance: "CLEARANCE: LV.3",
+                title: "외계어 해독 작전",
+                description: `
+                    <p>보안 담당자가 이제 비밀번호를 그대로 적어두지 않고 <strong>인코딩(Encoding)</strong>하여 숨겨두었습니다.</p>
+                    <p>소스 코드 상단 주석에 남아 있는 <code class="text-emerald-400">ENCRYPTED_KEY_L3</code> 값을 찾아 원래의 평문으로 복호화하세요.</p>
+                    <p class="text-cyan-300/90 text-sm">👉 끝에 <code class="text-amber-300">=</code> 기호가 붙은 문자열은 대표적인 <strong>Base64</strong> 인코딩입니다. 브라우저 개발자 도구 콘솔(Console)에서 <code class="text-emerald-300">atob("문자열")</code>을 입력하면 즉시 해독됩니다!</p>
+                `,
+                hints: [
+                    "힌트 1: 암호화된 문자열은 'Q1lCRVJfS05JR0hUXzIwMjY=' 입니다.",
+                    "힌트 2: F12를 눌러 Console 탭에 atob(\"Q1lCRVJfS05JR0hUXzIwMjY=\") 를 입력하고 엔터를 눌러보세요."
+                ],
+                validate: (input) => input.trim() === "CYBER_KNIGHT_2026"
+            },
+            {
+                id: 4,
+                tag: "STAGE 04 // CONSOLE & GLOBAL SCOPE",
+                clearance: "CLEARANCE: LV.4",
+                title: "개발자 콘솔의 속삭임",
+                description: `
+                    <p>시스템이 부팅될 때 디버그용 로그 메시지를 남겼습니다. 하지만 일반 화면에는 출력되지 않습니다.</p>
+                    <p>브라우저 개발자 도구의 <strong>Console(콘솔)</strong> 탭을 확인하거나, 자바스크립트 전역 객체(<code class="text-emerald-400">window</code>)에 등록된 오버라이드 변수를 찾아내세요.</p>
+                    <p class="text-cyan-300/90 text-sm">👉 소스 코드의 <code class="text-amber-300">&lt;script&gt;</code> 영역 상단에서도 단서를 발견할 수 있습니다.</p>
+                `,
+                hints: [
+                    "힌트 1: F12를 누르고 'Console' 탭을 보면 보라색/청록색으로 강조된 시스템 로그가 출력되어 있습니다.",
+                    "힌트 2: 자바스크립트 변수 window.__SYSTEM_OVERRIDE_L4__ 에 저장된 값을 확인하세요."
+                ],
+                validate: (input) => input.trim() === "NEON_MATRIX_777"
+            },
+            {
+                id: 5,
+                tag: "STAGE 05 // CSS VARIABLES & PSEUDO-ELEMENTS",
+                clearance: "CLEARANCE: LV.5",
+                title: "스타일시트의 비밀 금고",
+                description: `
+                    <p>HTML 본문과 자바스크립트 로직을 모두 뒤져보았지만 암호가 보이지 않는다고요?</p>
+                    <p>이번 암호는 화면의 디자인을 담당하는 <strong>CSS 스타일(<code class="text-emerald-400">&lt;style&gt;</code>)</strong> 내부의 사용자 지정 변수(<code class="text-amber-300">--secret-vault-code</code>)와 가상 요소(<code class="text-amber-300">::after</code>) 속에 은닉되어 있습니다.</p>
+                    <p class="text-cyan-300/90 text-sm">👉 페이지 상단의 스타일시트 영역을 정밀 분석하세요!</p>
+                `,
+                hints: [
+                    "힌트 1: <head> 태그 안의 <style> 블록 맨 위쪽 :root 선택자를 확인하세요.",
+                    "힌트 2: --secret-vault-code 변수 또는 .level5-secret-vault::after 의 content 속성에 적힌 글자가 암호입니다."
+                ],
+                validate: (input) => input.trim() === "PHANTOM_CIPHER_404"
+            },
+            {
+                id: 6,
+                tag: "STAGE 06 // REVERSE ENGINEERING",
+                clearance: "CLEARANCE: MASTER",
+                title: "최종 관문: 코드 역공학",
+                description: `
+                    <p>마지막 방화벽입니다! 이번에는 암호가 어디에도 그대로 적혀 있지 않습니다.</p>
+                    <p>대신 소스 코드의 <code class="text-emerald-400">&lt;script&gt;</code> 영역에 있는 <code class="text-amber-300">verifyFinalStageLock(userInput)</code> 함수를 찾아, 어떤 입력값을 넣어야 <code class="text-emerald-400">true</code>가 반환되는지 로직을 역산하세요.</p>
+                    <p class="text-cyan-300/90 text-sm">👉 함수가 사용자의 입력 문자열을 어떻게 변형한 뒤 비교하는지 코드를 읽어보세요!</p>
+                `,
+                hints: [
+                    "힌트 1: verifyFinalStageLock 함수는 입력값을 뒤집은(reverse) 결과가 '999_RETSAM_ECRUOS' 와 같은지 검사합니다.",
+                    "힌트 2: '999_RETSAM_ECRUOS' 를 거꾸로 뒤집어 보세요! (예: 999 -> 999, RETSAM -> MASTER)"
+                ],
+                validate: (input) => verifyFinalStageLock(input)
+            }
+        ];
+
+        // 게임 상태 관리 객체
+        const gameState = {
+            currentStageIndex: 0,
+            hintsUsedCount: 0,
+            currentStageHintStep: 0,
+            startTime: Date.now(),
+            timerInterval: null,
+            soundEnabled: true,
+            isCompleted: false
+        };
+
+        // DOM 요소 참조
+        const els = {
+            timerDisplay: document.getElementById('timer-display'),
+            soundToggle: document.getElementById('sound-toggle'),
+            openSourceBtn: document.getElementById('open-source-btn'),
+            closeSourceBtn: document.getElementById('close-source-btn'),
+            sourceModal: document.getElementById('source-modal'),
+            sourceCodeContent: document.getElementById('source-code-content'),
+            sourceSearch: document.getElementById('source-search'),
+            stageIndicator: document.getElementById('stage-indicator'),
+            progressPercent: document.getElementById('progress-percent'),
+            progressBar: document.getElementById('progress-bar'),
+            difficultyBadge: document.getElementById('difficulty-badge'),
+            levelTag: document.getElementById('level-tag'),
+            levelTitle: document.getElementById('level-title'),
+            levelDescription: document.getElementById('level-description'),
+            passcodeForm: document.getElementById('passcode-form'),
+            passcodeInput: document.getElementById('passcode-input'),
+            feedbackBox: document.getElementById('feedback-box'),
+            hintBtn: document.getElementById('hint-btn'),
+            hintBtnText: document.getElementById('hint-btn-text'),
+            hintDisplay: document.getElementById('hint-display'),
+            terminalCard: document.getElementById('terminal-card'),
+            gameView: document.getElementById('game-view'),
+            victoryView: document.getElementById('victory-view'),
+            finalTime: document.getElementById('final-time'),
+            finalHints: document.getElementById('final-hints'),
+            finalRank: document.getElementById('final-rank'),
+            restartBtn: document.getElementById('restart-btn')
+        };
+
+        // 원본 HTML 소스 스냅샷 저장 (내장 소스 뷰어에서 동적 UI 변경 전 깨끗한 소스를 보여주기 위함)
+        const INITIAL_SOURCE_SNAPSHOT = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+        /**
+         * Web Audio API를 이용한 간단한 터미널 효과음 생성기 (외부 오디오 파일 불필요)
+         */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(type) {
+            if (!gameState.soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+                if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.22);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                }
+            } catch (e) {
+                // 오디오 컨텍스트 제한 환경 무시
+            }
+        }
+
+        /**
+         * 개발자 콘솔에 4단계 단서 및 환영 메시지 출력
+         */
+        function printConsoleClues() {
+            console.clear();
+            console.log(
+                "%c[PROJECT://SOURCE_BREACH] 시스템 보안 터미널에 연결되었습니다.",
+                "color: #10b981; font-size: 14px; font-weight: bold; background: #090d16; padding: 6px 10px; border-radius: 4px;"
+            );
+            console.log(
+                "%c[SYSTEM DEBUG - LEVEL 4 CLUE] 4단계 오버라이드 키: NEON_MATRIX_777",
+                "color: #38bdf8; font-size: 13px; font-weight: bold; background: #0f172a; padding: 6px 10px; border: 1px solid #0284c7; border-radius: 4px;"
+            );
+            console.log(
+                "%c💡 팁: 3단계 Base64 해독이 필요하다면 이곳에 atob(\"Q1lCRVJfS05JR0hUXzIwMjY=\") 를 입력해 보세요!",
+                "color: #fbbf24; font-size: 12px;"
+            );
+        }
+
+        /**
+         * 경과 시간 포맷팅 (MM:SS)
+         */
+        function formatTime(ms) {
+            const totalSec = Math.floor(ms / 1000);
+            const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+            const secs = String(totalSec % 60).padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
+
+        /**
+         * 타이머 시작
+         */
+        function startTimer() {
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+            gameState.startTime = Date.now();
+            gameState.timerInterval = setInterval(() => {
+                if (!gameState.isCompleted) {
+                    els.timerDisplay.textContent = formatTime(Date.now() - gameState.startTime);
+                }
+            }, 1000);
+        }
+
+        /**
+         * 현재 스테이지 UI 렌더링
+         */
+        function renderStage() {
+            const stage = STAGES[gameState.currentStageIndex];
+            const total = STAGES.length;
+            const progressPct = Math.round((gameState.currentStageIndex / total) * 100);
+
+            els.stageIndicator.textContent = `SECURITY LAYER 0${stage.id} / 0${total}`;
+            els.progressPercent.textContent = `${progressPct}% BREACHED`;
+            els.progressBar.style.width = `${((gameState.currentStageIndex + 1) / total) * 100}%`;
+            els.difficultyBadge.textContent = stage.clearance;
+
+            els.levelTag.textContent = stage.tag;
+            els.levelTitle.textContent = stage.title;
+            els.levelDescription.innerHTML = stage.description;
+
+            // 입력창 및 피드백 초기화
+            els.passcodeInput.value = '';
+            els.passcodeInput.focus();
+            els.feedbackBox.classList.add('hidden');
+
+            // 힌트 상태 초기화
+            gameState.currentStageHintStep = 0;
+            els.hintDisplay.classList.add('hidden');
+            els.hintDisplay.innerHTML = '';
+            els.hintBtnText.textContent = `단서 힌트 보기 (0/${stage.hints.length})`;
+            els.hintBtn.disabled = false;
+            els.hintBtn.classList.remove('opacity-50');
+        }
+
+        /**
+         * 피드백 메시지 표시
+         */
+        function showFeedback(message, isSuccess) {
+            els.feedbackBox.classList.remove(
+                'hidden',
+                'bg-rose-950/60', 'border-rose-700', 'text-rose-300',
+                'bg-emerald-950/60', 'border-emerald-700', 'text-emerald-300'
+            );
+
+            if (isSuccess) {
+                els.feedbackBox.classList.add('bg-emerald-950/60', 'border-emerald-700', 'text-emerald-300');
+            } else {
+                els.feedbackBox.classList.add('bg-rose-950/60', 'border-rose-700', 'text-rose-300');
+                // 오답 흔들림 효과
+                els.terminalCard.classList.remove('animate-shake');
+                void els.terminalCard.offsetWidth; // 리플로우 강제
+                els.terminalCard.classList.add('animate-shake');
+            }
+
+            els.feedbackBox.innerHTML = message;
+        }
+
+        /**
+         * 최종 클리어 화면 전환
+         */
+        function showVictoryScreen() {
+            gameState.isCompleted = true;
+            clearInterval(gameState.timerInterval);
+
+            const elapsedMs = Date.now() - gameState.startTime;
+            const elapsedSec = Math.floor(elapsedMs / 1000);
+
+            els.progressPercent.textContent = "100% BREACHED";
+            els.stageIndicator.textContent = "ALL LAYERS UNLOCKED";
+
+            els.finalTime.textContent = formatTime(elapsedMs);
+            els.finalHints.textContent = `${gameState.hintsUsedCount}회`;
+
+            // 등급 산정
+            let rank = "S-CLASS (해커 마스터)";
+            if (gameState.hintsUsedCount > 4 || elapsedSec > 600) {
+                rank = "B-CLASS (보안 분석가)";
+            } else if (gameState.hintsUsedCount > 1 || elapsedSec > 300) {
+                rank = "A-CLASS (정예 요원)";
+            }
+            els.finalRank.textContent = rank;
+
+            els.gameView.classList.add('hidden');
+            els.victoryView.classList.remove('hidden');
+        }
+
+        /**
+         * 암호 제출 이벤트 핸들러
+         */
+        els.passcodeForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const userInput = els.passcodeInput.value;
+            const currentStage = STAGES[gameState.currentStageIndex];
+
+            if (!userInput.trim()) {
+                playTone('error');
+                showFeedback("⚠️ [ERROR] 암호를 입력해 주세요.", false);
+                return;
+            }
+
+            if (currentStage.validate(userInput)) {
+                playTone('success');
+                showFeedback(`✅ [ACCESS GRANTED] ${currentStage.id}단계 보안 해제 완료! 다음 레이어로 이동합니다...`, true);
+
+                setTimeout(() => {
+                    if (gameState.currentStageIndex < STAGES.length - 1) {
+                        gameState.currentStageIndex++;
+                        renderStage();
+                    } else {
+                        showVictoryScreen();
+                    }
+                }, 850);
+            } else {
+                playTone('error');
+                showFeedback("❌ [ACCESS DENIED] 잘못된 암호입니다. 소스 코드를 다시 정밀 분석해 보세요.", false);
+                els.passcodeInput.select();
+            }
+        });
+
+        /**
+         * 힌트 버튼 클릭 이벤트
+         */
+        els.hintBtn.addEventListener('click', () => {
+            playTone('click');
+            const stage = STAGES[gameState.currentStageIndex];
+            if (gameState.currentStageHintStep < stage.hints.length) {
+                const hintText = stage.hints[gameState.currentStageHintStep];
+                gameState.currentStageHintStep++;
+                gameState.hintsUsedCount++;
+
+                els.hintDisplay.classList.remove('hidden');
+                const p = document.createElement('p');
+                p.className = gameState.currentStageHintStep > 1 ? 'mt-2 pt-2 border-t border-amber-800/30' : '';
+                p.textContent = hintText;
+                els.hintDisplay.appendChild(p);
+
+                els.hintBtnText.textContent = `단서 힌트 보기 (${gameState.currentStageHintStep}/${stage.hints.length})`;
+
+                if (gameState.currentStageHintStep >= stage.hints.length) {
+                    els.hintBtn.disabled = true;
+                    els.hintBtn.classList.add('opacity-50');
+                }
+            }
+        });
+
+        /**
+         * 효과음 토글 버튼
+         */
+        els.soundToggle.addEventListener('click', () => {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            els.soundToggle.textContent = gameState.soundEnabled ? "🔊 SFX ON" : "🔇 SFX OFF";
+            if (gameState.soundEnabled) playTone('click');
+        });
+
+        /**
+         * 내장 소스 뷰어 모달 제어 (이스케이프 처리 및 검색 하이라이트 지원)
+         */
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function renderSourceViewer(keyword = '') {
+            let escaped = escapeHtml(INITIAL_SOURCE_SNAPSHOT);
+            if (keyword.trim()) {
+                const safeKeyword = escapeHtml(keyword.trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = new RegExp(`(${safeKeyword})`, 'gi');
+                escaped = escaped.replace(regex, '<mark class="bg-amber-400 text-slate-950 font-bold px-0.5 rounded">$1</mark>');
+            }
+            els.sourceCodeContent.innerHTML = escaped;
+        }
+
+        els.openSourceBtn.addEventListener('click', () => {
+            playTone('click');
+            renderSourceViewer(els.sourceSearch.value);
+            els.sourceModal.classList.remove('hidden');
+        });
+
+        els.closeSourceBtn.addEventListener('click', () => {
+            playTone('click');
+            els.sourceModal.classList.add('hidden');
+        });
+
+        els.sourceSearch.addEventListener('input', (e) => {
+            renderSourceViewer(e.target.value);
+        });
+
+        // ESC 키로 소스 뷰어 닫기
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !els.sourceModal.classList.contains('hidden')) {
+                els.sourceModal.classList.add('hidden');
+            }
+        });
+
+        /**
+         * 다시 시작 버튼
+         */
+        els.restartBtn.addEventListener('click', () => {
+            playTone('click');
+            gameState.currentStageIndex = 0;
+            gameState.hintsUsedCount = 0;
+            gameState.isCompleted = false;
+            els.victoryView.classList.add('hidden');
+            els.gameView.classList.remove('hidden');
+            printConsoleClues();
+            startTimer();
+            renderStage();
+        });
+
+        // 페이지 로드 시 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            printConsoleClues();
+            startTimer();
+            renderStage();
+        });
+    </script>
+</body>
+</html>
